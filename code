@@ -10,7 +10,7 @@ var SHEET_NAME = "REQ RETUR DAN EA";
 // Contoh: "https://form-retur.netlify.app"
 // Boleh lebih dari satu, pisahkan dengan koma di dalam array
 var ALLOWED_ORIGINS = [
-  "https://DOMAIN-NETLIFY-ANDA.netlify.app"
+  "https://reqretursoba.netlify.app"
 ];
 
 // ── Helper: kembalikan response JSON + header CORS ──────────

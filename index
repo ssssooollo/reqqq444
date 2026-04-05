@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form Req Retur EA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --or:#F97316; --or-h:#EA6A08; --or-light:#FFF7ED; --or-ring:rgba(249,115,22,.18); --or-dark:#C2410C;
+      --bg:#F1F5F9; --card:#FFFFFF; --bd:#E2E8F0;
+      --t1:#0F172A; --t2:#64748B; --t3:#94A3B8;
+      --ok-bg:#F0FDF4; --ok-bd:#22C55E; --ok-t:#15803D;
+      --warn-bg:#FFFBEB; --warn-bd:#F59E0B; --warn-t:#92400E;
+      --info-bg:#EFF6FF; --info-bd:#3B82F6; --info-t:#1E40AF;
+      --err-bg:#FFF1F2; --err-bd:#F43F5E; --err-t:#9F1239;
+      --r:16px; --rs:10px;
+      --sh:0 4px 32px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px 48px}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:36px 36px;opacity:.5;pointer-events:none}
+    .card{position:relative;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--bd);width:100%;max-width:580px;overflow:hidden;animation:up .5s cubic-bezier(.22,1,.36,1) both}
+    @keyframes up{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Header */
+    .hd{background:linear-gradient(135deg,#F97316 0%,#FDBA74 100%);padding:26px 30px 0;position:relative;overflow:hidden}
+    .hd::after{content:'';position:absolute;right:-20px;bottom:-28px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.13)}
+    .hd::before{content:'';position:absolute;right:60px;bottom:6px;width:55px;height:55px;border-radius:50%;background:rgba(255,255,255,.08)}
+    .hd-top{display:flex;align-items:flex-start;gap:12px;padding-bottom:20px}
+    .hd-icon{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+    .hd h1{color:#fff;font-size:1.25rem;font-weight:700;letter-spacing:-.3px}
+    .hd p{color:rgba(255,255,255,.82);font-size:.8rem;margin-top:3px;font-weight:500}
+
+    /* Tabs */
+    .tabs{display:flex;position:relative;z-index:1}
+    .tab{flex:1;padding:11px 0;text-align:center;font-size:.78rem;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:rgba(255,255,255,.65);cursor:pointer;border-bottom:3px solid transparent;transition:color .2s,border-color .2s}
+    .tab.active{color:#fff;border-bottom-color:#fff}
+    .tab:hover:not(.active){color:rgba(255,255,255,.85)}
+
+    /* Body */
+    .bd{padding:28px 30px 30px}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block;animation:fadeIn .25s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    .section-title{font-size:.7rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--or);display:flex;align-items:center;gap:8px;margin-bottom:16px}
+    .section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--or-light),transparent)}
+    .fg{margin-bottom:18px}
+    label{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;color:#475569;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+    .req{color:var(--or);font-size:.85rem;line-height:1}
+
+    input[type=text],input[type=number],select{width:100%;padding:10px 13px;font-family:inherit;font-size:.9rem;font-weight:500;color:var(--t1);background:#F8FAFC;border:1.5px solid var(--bd);border-radius:var(--rs);outline:none;transition:border-color .18s,box-shadow .18s,background .18s;-webkit-appearance:none;appearance:none}
+    input::placeholder{color:var(--t3);font-weight:400}
+    input:hover,select:hover{border-color:#CBD5E1}
+    input:focus,select:focus{border-color:var(--or);background:#fff;box-shadow:0 0 0 4px var(--or-ring)}
+    input.inv,select.inv{border-color:var(--err-bd);box-shadow:0 0 0 4px rgba(244,63,94,.1)}
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+    input[type=number]{-moz-appearance:textfield}
+    .sel-wrap{position:relative}
+    .sel-wrap::after{content:'';position:absolute;right:13px;top:50%;transform:translateY(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--t2);pointer-events:none}
+
+    .ferr{display:none;align-items:center;gap:4px;margin-top:4px;font-size:.72rem;font-weight:600;color:var(--err-t)}
+    .ferr.on{display:flex}
+    .divider{height:1px;background:var(--bd);margin:22px 0}
+
+    /* SKU rows */
+    .sku-header{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px}
+    .sku-header span{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t2)}
+    #skuList{display:flex;flex-direction:column;gap:10px}
+    .sku-row{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;align-items:start;animation:rowIn .25s cubic-bezier(.22,1,.36,1) both}
+    @keyframes rowIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .sku-row-errors{grid-column:1/-1;display:none;gap:12px}
+    .sku-row-errors.on{display:flex}
+    .sku-row-errors .ferr{display:flex}
+    .btn-del{width:36px;height:38px;border-radius:8px;border:1.5px solid var(--bd);background:#F8FAFC;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s,color .15s}
+    .btn-del:hover{background:var(--err-bg);border-color:var(--err-bd);color:var(--err-bd)}
+    .btn-del:disabled{opacity:.35;cursor:not-allowed}
+    .btn-add{margin-top:12px;width:100%;padding:9px;border:1.5px dashed var(--or);border-radius:var(--rs);background:var(--or-light);color:var(--or);font-family:inherit;font-size:.85rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,transform .12s}
+    .btn-add:hover{background:#FEE7CD;transform:translateY(-1px)}
+    .sku-count{display:inline-flex;align-items:center;justify-content:center;background:var(--or);color:#fff;font-size:.7rem;font-weight:700;width:20px;height:20px;border-radius:50%;margin-left:auto}
+
+    /* Buttons */
+    .btn-primary{width:100%;padding:13px 20px;margin-top:24px;background:linear-gradient(135deg,var(--or) 0%,#FB923C 100%);color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;border:none;border-radius:var(--rs);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(249,115,22,.35);transition:transform .18s,box-shadow .18s,opacity .18s}
+    .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 22px rgba(249,115,22,.45)}
+    .btn-primary:disabled{opacity:.7;cursor:not-allowed;transform:none}
+    .btn-secondary{width:100%;padding:11px 20px;margin-top:12px;background:#fff;color:var(--or);font-family:inherit;font-size:.9rem;font-weight:700;border:1.5px solid var(--or);border-radius:var(--rs);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .12s}
+    .btn-secondary:hover{background:var(--or-light);transform:translateY(-1px)}
+    .btn-secondary:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+    .spinner{display:none;width:17px;height:17px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    .spinner-dark{display:none;width:17px;height:17px;border:2.5px solid rgba(249,115,22,.3);border-top-color:var(--or);border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Toast */
+    .toast{display:none;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--rs);border-left:4px solid;margin-top:16px;animation:toastIn .3s ease both}
+    @keyframes toastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+    .toast.on{display:flex}
+    .toast-ok{background:var(--ok-bg);border-color:var(--ok-bd)}
+    .toast-err{background:var(--err-bg);border-color:var(--err-bd)}
+    .toast svg{flex-shrink:0;width:20px;height:20px}
+    .toast-ok svg{color:var(--ok-bd)}.toast-err svg{color:var(--err-bd)}
+    .toast-title{font-size:.88rem;font-weight:700}
+    .toast-ok .toast-title{color:var(--ok-t)}.toast-err .toast-title{color:var(--err-t)}
+    .toast-sub{font-size:.78rem;margin-top:2px;font-weight:500;opacity:.8}
+    .toast-ok .toast-sub{color:var(--ok-t)}.toast-err .toast-sub{color:var(--err-t)}
+
+    /* ── Status Results ── */
+    #statusResults{margin-top:20px}
+    .result-empty{text-align:center;padding:28px 16px;color:var(--t2)}
+    .result-empty svg{color:var(--t3);margin-bottom:8px}
+    .result-empty p{font-size:.85rem;font-weight:600}
+    .result-empty span{font-size:.78rem;opacity:.7}
+
+    .result-card{border:1.5px solid var(--bd);border-radius:var(--rs);overflow:hidden;margin-bottom:12px;animation:rowIn .25s ease both}
+    .result-card-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#F8FAFC;border-bottom:1px solid var(--bd)}
+    .result-tgl{font-size:.75rem;font-weight:600;color:var(--t2)}
+    .status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700;letter-spacing:.3px}
+    .status-badge.sudah-dikirim{background:#DCFCE7;color:#15803D}
+    .status-badge.ready{background:#DBEAFE;color:#1D4ED8}
+    .status-badge.pending,.status-badge.default{background:#F1F5F9;color:var(--t2)}
+
+    .result-body{padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+    .result-item label{font-size:.65rem;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;display:block}
+    .result-item span{font-size:.85rem;font-weight:600;color:var(--t1)}
+    .result-item.full{grid-column:1/-1}
+
+    .result-count{font-size:.75rem;font-weight:600;color:var(--t2);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+    .result-count .badge-count{background:var(--or-light);color:var(--or-dark);padding:2px 8px;border-radius:20px;font-weight:700}
+
+    @media(max-width:520px){
+      .hd,.bd{padding-left:18px;padding-right:18px}
+      .sku-header,.sku-row{grid-template-columns:1fr 90px 36px}
+      .result-body{grid-template-columns:1fr}
+      .result-item.full{grid-column:1}
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ── Header ── -->
+  <div class="hd">
+    <div class="hd-top">
+      <div class="hd-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Form Req Retur EA SOBA</h1>
+        <p>Isi semua field lalu klik Kirim Permintaan</p>
+      </div>
+    </div>
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('form')">📋 Input Request</div>
+      <div class="tab" onclick="switchTab('cek')">🔍 Cek Status</div>
+    </div>
+  </div>
+
+  <!-- ── Body ── -->
+  <div class="bd">
+
+    <!-- ════════════════════════════════════════
+         TAB 1: FORM INPUT
+    ════════════════════════════════════════ -->
+    <div class="tab-panel active" id="panel-form">
+
+      <div class="section-title">Info Umum</div>
+
+      <div class="fg">
+        <label for="noSite">No Site <span class="req">*</span></label>
+        <input type="text" id="noSite" placeholder="Contoh: 2327" maxlength="4" inputmode="numeric" autocomplete="off" />
+        <div class="ferr" id="err-noSite">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          No Site harus berupa angka (maks. 4 digit).
+        </div>
+      </div>
+
+      <div class="fg">
+        <label for="alasan">Alasan Kebutuhan <span class="req">*</span></label>
+        <input type="text" id="alasan" placeholder="Masukkan alasan kebutuhan" autocomplete="off" />
+        <div class="ferr" id="err-alasan">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Alasan Kebutuhan tidak boleh kosong.
+        </div>
+      </div>
+
+      <div class="fg">
+        <label for="tipe">Tipe Permintaan <span class="req">*</span></label>
+        <div class="sel-wrap">
+          <select id="tipe">
+            <option value="">-- Pilih Tipe Transaksi --</option>
+            <option value="RETUR">RETUR</option>
+            <option value="EA DELIV">EA DELIV</option>
+            <option value="EA PICK UP">EA PICK UP</option>
+          </select>
+        </div>
+        <div class="ferr" id="err-tipe">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Tipe Transaksi harus dipilih.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">Daftar SKU & QTY <span class="sku-count" id="skuCount">1</span></div>
+
+      <div class="sku-header">
+        <span>SKU Artikel <span style="color:var(--or)">*</span></span>
+        <span>QTY <span style="color:var(--or)">*</span></span>
+        <span></span>
+      </div>
+      <div id="skuList"></div>
+
+      <button class="btn-add" type="button" onclick="addSkuRow()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah SKU
+      </button>
+
+      <button class="btn-primary" id="btnSubmit" type="button" onclick="handleSubmit()">
+        <div class="spinner" id="spinner"></div>
+        <svg id="btnIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        <span id="btnText">Kirim Permintaan</span>
+      </button>
+
+      <div class="toast toast-ok" id="toast-ok">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <div>
+          <div class="toast-title">Data Berhasil Disimpan!</div>
+          <div class="toast-sub" id="toast-ok-sub">Semua baris telah masuk ke Google Sheets.</div>
+        </div>
+      </div>
+      <div class="toast toast-err" id="toast-err">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        <div>
+          <div class="toast-title">Gagal Menyimpan</div>
+          <div class="toast-sub" id="toast-err-msg">Terjadi kesalahan. Coba lagi.</div>
+        </div>
+      </div>
+
+    </div><!-- /panel-form -->
+
+
+    <!-- ════════════════════════════════════════
+         TAB 2: CEK STATUS
+    ════════════════════════════════════════ -->
+    <div class="tab-panel" id="panel-cek">
+
+      <div class="section-title">Cari Request</div>
+
+      <div class="fg">
+        <label for="cekNoSite">No Site <span class="req">*</span></label>
+        <input type="text" id="cekNoSite" placeholder="Contoh: 2327" maxlength="4" inputmode="numeric" autocomplete="off" />
+        <div class="ferr" id="err-cekNoSite">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          No Site tidak boleh kosong.
+        </div>
+      </div>
+
+      <div class="fg">
+        <label for="cekSku">SKU Artikel <span class="req">*</span></label>
+        <input type="text" id="cekSku" placeholder="12 angka — contoh: 910008750007" maxlength="12" inputmode="numeric" autocomplete="off" />
+        <div class="ferr" id="err-cekSku">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          SKU harus 12 angka.
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnCek" type="button" onclick="handleCekStatus()">
+        <div class="spinner-dark" id="spinnerCek" style="border-top-color:#fff;border-color:rgba(255,255,255,.3)"></div>
+        <svg id="btnCekIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <span id="btnCekText">Cek Status</span>
+      </button>
+
+      <!-- Results area -->
+      <div id="statusResults"></div>
+
+    </div><!-- /panel-cek -->
+
+  </div><!-- /bd -->
+</div><!-- /card -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  ⚠️  GANTI URL INI dengan URL Deploy GAS Anda
+// ═══════════════════════════════════════════════════════════
+var GAS_URL = "https://script.google.com/macros/s/AKfycbylE9kFK_Ik7IWyQiqvht-vK3s-2Cxt6hFInO5sKTypaxM-3DF_8XNihDGLLhv6LWGalw/exec";
+
+// Deteksi apakah berjalan di GAS langsung
+var IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+/* ══════════════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════════════ */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t, i) {
+    t.classList.toggle('active', (i === 0 && name==='form') || (i===1 && name==='cek'));
+  });
+  document.getElementById('panel-form').classList.toggle('active', name==='form');
+  document.getElementById('panel-cek').classList.toggle('active', name==='cek');
+}
+
+/* ══════════════════════════════════════════════════════════
+   SKU ROWS
+══════════════════════════════════════════════════════════ */
+var rowIdCounter = 0;
+function addSkuRow() {
+  rowIdCounter++;
+  var id = rowIdCounter;
+  var row = document.createElement('div');
+  row.className = 'sku-row'; row.id = 'row-' + id;
+  row.innerHTML =
+    '<input type="text" id="sku-'+id+'" placeholder="12 angka" maxlength="12" inputmode="numeric" autocomplete="off" />' +
+    '<input type="number" id="qty-'+id+'" placeholder="Qty" min="1" />' +
+    '<button class="btn-del" type="button" title="Hapus" onclick="removeRow('+id+')">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+    '</button>' +
+    '<div class="sku-row-errors" id="errs-'+id+'">' +
+      '<div class="ferr" id="err-sku-'+id+'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>SKU harus 12 angka.</div>' +
+      '<div class="ferr" id="err-qty-'+id+'"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>QTY minimal 1.</div>' +
+    '</div>';
+  document.getElementById('skuList').appendChild(row);
+  document.getElementById('sku-'+id).addEventListener('input', function() { this.value=this.value.replace(/[^0-9]/g,'').slice(0,12); clearRowErr(id); });
+  document.getElementById('qty-'+id).addEventListener('input', function() { clearRowErr(id); });
+  updateDeleteButtons(); updateCount();
+}
+function removeRow(id) {
+  var el = document.getElementById('row-'+id);
+  if(el){ el.style.transition='opacity .2s,transform .2s'; el.style.opacity='0'; el.style.transform='translateY(-6px) scale(.97)'; setTimeout(function(){ el.remove(); updateDeleteButtons(); updateCount(); },200); }
+}
+function updateDeleteButtons() {
+  var rows = document.querySelectorAll('.sku-row');
+  rows.forEach(function(r){ var b=r.querySelector('.btn-del'); if(b) b.disabled=rows.length===1; });
+}
+function updateCount() { document.getElementById('skuCount').textContent=document.querySelectorAll('.sku-row').length; }
+function clearRowErr(id) {
+  var box=document.getElementById('errs-'+id); if(box) box.classList.remove('on');
+  ['sku-','qty-'].forEach(function(p){ var el=document.getElementById(p+id); if(el) el.classList.remove('inv'); });
+  ['err-sku-','err-qty-'].forEach(function(p){ var el=document.getElementById(p+id); if(el) el.classList.remove('on'); });
+}
+
+/* ══════════════════════════════════════════════════════════
+   FIELD ERRORS
+══════════════════════════════════════════════════════════ */
+function setErr(id, show) {
+  var el=document.getElementById(id), err=document.getElementById('err-'+id);
+  if(el) el.classList.toggle('inv',show);
+  if(err) err.classList.toggle('on',show);
+}
+document.getElementById('noSite').addEventListener('input', function(){ this.value=this.value.replace(/[^0-9]/g,'').slice(0,4); setErr('noSite',false); });
+document.getElementById('cekNoSite').addEventListener('input', function(){ this.value=this.value.replace(/[^0-9]/g,'').slice(0,4); setErr('cekNoSite',false); });
+document.getElementById('cekSku').addEventListener('input', function(){ this.value=this.value.replace(/[^0-9]/g,'').slice(0,12); setErr('cekSku',false); });
+['alasan','tipe'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el){ el.addEventListener('input',function(){ setErr(id,false); }); el.addEventListener('change',function(){ setErr(id,false); }); }
+});
+
+/* ══════════════════════════════════════════════════════════
+   VALIDATE FORM
+══════════════════════════════════════════════════════════ */
+function validate() {
+  var ok=true;
+  if(!/^\d{1,4}$/.test(document.getElementById('noSite').value.trim())){ setErr('noSite',true); ok=false; }
+  if(!document.getElementById('alasan').value.trim()){ setErr('alasan',true); ok=false; }
+  if(!document.getElementById('tipe').value.trim()){ setErr('tipe',true); ok=false; }
+  document.querySelectorAll('.sku-row').forEach(function(r){
+    var id=r.id.replace('row-','');
+    var skuEl=document.getElementById('sku-'+id), qtyEl=document.getElementById('qty-'+id);
+    var errBox=document.getElementById('errs-'+id);
+    var skuOk=skuEl&&/^\d{12}$/.test(skuEl.value.trim());
+    var qty=qtyEl?parseInt(qtyEl.value,10):NaN, qtyOk=!isNaN(qty)&&qty>=1;
+    if(!skuOk||!qtyOk){ ok=false; errBox.classList.add('on');
+      if(!skuOk){ skuEl.classList.add('inv'); document.getElementById('err-sku-'+id).classList.add('on'); }
+      if(!qtyOk){ qtyEl.classList.add('inv'); document.getElementById('err-qty-'+id).classList.add('on'); }
+    }
+  });
+  return ok;
+}
+
+/* ══════════════════════════════════════════════════════════
+   UI STATE
+══════════════════════════════════════════════════════════ */
+function setLoading(on) {
+  document.getElementById('btnSubmit').disabled=on;
+  document.getElementById('spinner').style.display=on?'block':'none';
+  document.getElementById('btnIcon').style.display=on?'none':'';
+  document.getElementById('btnText').textContent=on?'Processing...':'Kirim Permintaan';
+}
+function showToast(type,msg) {
+  document.getElementById('toast-ok').classList.remove('on');
+  document.getElementById('toast-err').classList.remove('on');
+  if(type==='ok'){ if(msg) document.getElementById('toast-ok-sub').textContent=msg; document.getElementById('toast-ok').classList.add('on'); }
+  else{ if(msg) document.getElementById('toast-err-msg').textContent=msg; document.getElementById('toast-err').classList.add('on'); }
+  setTimeout(function(){ document.getElementById('toast-ok').classList.remove('on'); document.getElementById('toast-err').classList.remove('on'); },5500);
+}
+function resetForm() {
+  document.getElementById('noSite').value='';
+  document.getElementById('alasan').value='';
+  document.getElementById('tipe').value='';
+  document.getElementById('skuList').innerHTML=''; rowIdCounter=0; addSkuRow();
+}
+
+/* ══════════════════════════════════════════════════════════
+   SUBMIT
+══════════════════════════════════════════════════════════ */
+function handleSubmit() {
+  document.getElementById('toast-ok').classList.remove('on');
+  document.getElementById('toast-err').classList.remove('on');
+  if(!validate()) return;
+  setLoading(true);
+  var items=[];
+  document.querySelectorAll('.sku-row').forEach(function(r){
+    var id=r.id.replace('row-','');
+    items.push({ sku:document.getElementById('sku-'+id).value.trim(), qty:parseInt(document.getElementById('qty-'+id).value,10) });
+  });
+  var payload={ noSite:document.getElementById('noSite').value.trim(), alasan:document.getElementById('alasan').value.trim(), tipe:document.getElementById('tipe').value.trim(), items:items };
+
+  if(IS_GAS) {
+    google.script.run
+      .withSuccessHandler(function(res){ setLoading(false); if(res.success){ resetForm(); showToast('ok', res.rowsAdded+' baris data telah masuk ke Google Sheets.'); } else { showToast('err', res.message); } })
+      .withFailureHandler(function(err){ setLoading(false); showToast('err', err.message||'Gagal menghubungi server.'); })
+      .submitData(payload);
+  } else {
+    var params=new URLSearchParams();
+    params.append('noSite',payload.noSite); params.append('alasan',payload.alasan);
+    params.append('tipe',payload.tipe); params.append('items',JSON.stringify(payload.items));
+    fetch(GAS_URL,{ method:'POST', mode:'no-cors', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:params.toString() })
+    .then(function(){ setLoading(false); resetForm(); showToast('ok', items.length+' baris data telah dikirim ke Google Sheets.'); })
+    .catch(function(err){ setLoading(false); showToast('err','Gagal mengirim: '+err.message); });
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CEK STATUS
+══════════════════════════════════════════════════════════ */
+function setCekLoading(on) {
+  document.getElementById('btnCek').disabled=on;
+  document.getElementById('spinnerCek').style.display=on?'block':'none';
+  document.getElementById('btnCekIcon').style.display=on?'none':'';
+  document.getElementById('btnCekText').textContent=on?'Mencari...':'Cek Status';
+}
+
+function handleCekStatus() {
+  var noSite = document.getElementById('cekNoSite').value.trim();
+  var sku    = document.getElementById('cekSku').value.trim();
+  var ok = true;
+  if(!/^\d{1,4}$/.test(noSite)){ setErr('cekNoSite',true); ok=false; }
+  if(!/^\d{12}$/.test(sku)){ setErr('cekSku',true); ok=false; }
+  if(!ok) return;
+
+  setCekLoading(true);
+  document.getElementById('statusResults').innerHTML='';
+
+  if(IS_GAS) {
+    google.script.run
+      .withSuccessHandler(function(res){ setCekLoading(false); renderResults(res, noSite, sku); })
+      .withFailureHandler(function(err){ setCekLoading(false); renderError(err.message||'Gagal menghubungi server.'); })
+      .checkStatus(noSite, sku);
+  } else {
+    // GET request — bisa dibaca karena simple request
+    fetch(GAS_URL + '?action=cek&noSite=' + encodeURIComponent(noSite) + '&sku=' + encodeURIComponent(sku))
+    .then(function(r){ return r.json(); })
+    .then(function(res){ setCekLoading(false); renderResults(res, noSite, sku); })
+    .catch(function(err){ setCekLoading(false); renderError('Gagal mengambil data: '+err.message); });
+  }
+}
+
+function getStatusClass(status) {
+  var s = String(status).toLowerCase();
+  if(s.includes('dikirim')) return 'sudah-dikirim';
+  if(s.includes('ready'))   return 'ready';
+  return 'default';
+}
+
+function renderResults(res, noSite, sku) {
+  var container = document.getElementById('statusResults');
+  if(!res.success) { renderError(res.message); return; }
+  if(!res.results || res.results.length === 0) {
+    container.innerHTML =
+      '<div class="result-empty">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+        '<p>Tidak ada request ditemukan</p>' +
+        '<span>No Site <b>'+noSite+'</b> dengan SKU <b>'+sku+'</b> belum pernah request atau data belum masuk.</span>' +
+      '</div>';
+    return;
+  }
+  var html = '<div class="result-count">Ditemukan <span class="badge-count">'+res.results.length+' request</span></div>';
+  res.results.forEach(function(item) {
+    var statusClass = getStatusClass(item.status);
+    html +=
+      '<div class="result-card">' +
+        '<div class="result-card-header">' +
+          '<span class="result-tgl">📅 '+item.tanggal+'</span>' +
+          '<span class="status-badge '+statusClass+'">'+
+            (statusClass==='sudah-dikirim' ? '✅ ' : statusClass==='ready' ? '🔵 ' : '⏳ ') +
+            item.status +
+          '</span>' +
+        '</div>' +
+        '<div class="result-body">' +
+          '<div class="result-item"><label>No Site</label><span>'+item.noSite+'</span></div>' +
+          '<div class="result-item"><label>Tipe</label><span>'+item.tipe+'</span></div>' +
+          '<div class="result-item"><label>SKU Artikel</label><span>'+item.sku+'</span></div>' +
+          '<div class="result-item"><label>QTY</label><span>'+item.qty+'</span></div>' +
+          '<div class="result-item full"><label>Alasan Kebutuhan</label><span>'+item.alasan+'</span></div>' +
+        '</div>' +
+      '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function renderError(msg) {
+  document.getElementById('statusResults').innerHTML =
+    '<div class="toast toast-err on" style="margin-top:16px">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;color:var(--err-bd);flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
+      '<div><div class="toast-title" style="color:var(--err-t)">Gagal Mengambil Data</div><div class="toast-sub" style="color:var(--err-t)">'+msg+'</div></div>' +
+    '</div>';
+}
+
+/* Init */
+addSkuRow();
+</script>
+</body>
+</html>

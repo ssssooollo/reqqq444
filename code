@@ -1,0 +1,211 @@
+// ============================================================
+//  Code.gs  –  Backend Google Apps Script
+//  Mode: REST API untuk Netlify Frontend
+//  Support Multi-SKU
+// ============================================================
+
+var SHEET_NAME = "REQ RETUR DAN EA";
+
+// ── CORS: daftarkan domain Netlify Anda di sini ─────────────
+// Contoh: "https://form-retur.netlify.app"
+// Boleh lebih dari satu, pisahkan dengan koma di dalam array
+var ALLOWED_ORIGINS = [
+  "https://DOMAIN-NETLIFY-ANDA.netlify.app"
+];
+
+// ── Helper: kembalikan response JSON + header CORS ──────────
+function makeResponse(data, origin) {
+  var allowed = ALLOWED_ORIGINS.indexOf(origin) !== -1
+                ? origin
+                : ALLOWED_ORIGINS[0]; // fallback ke origin pertama
+
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+  // Catatan: GAS tidak support setHeader untuk CORS secara native,
+  // workaround: gunakan mode no-cors + FormData ATAU
+  // deploy GAS dengan akses "Anyone" dan gunakan teknik jsonp/redirect.
+  // Solusi terbaik: gunakan fetch dengan mode "no-cors" di frontend
+  // dan kirim data via URLSearchParams (lihat Index.html).
+}
+
+// ── doPost: menerima data dari Netlify frontend ─────────────
+function doPost(e) {
+  try {
+    // Parse body — bisa JSON atau form-encoded
+    var obj;
+    try {
+      obj = JSON.parse(e.postData.contents);
+    } catch(_) {
+      // fallback form-encoded
+      obj = e.parameter;
+      if (obj.items && typeof obj.items === 'string') {
+        obj.items = JSON.parse(obj.items);
+      }
+    }
+
+    // ── Validasi field utama ──
+    if (!obj.noSite || !obj.alasan || !obj.tipe) {
+      return makeResponse({ success: false, message: "Field No Site, Alasan, dan Tipe Transaksi wajib diisi." });
+    }
+
+    if (!/^\d{1,4}$/.test(String(obj.noSite).trim())) {
+      return makeResponse({ success: false, message: "No Site harus berupa angka maksimal 4 digit." });
+    }
+
+    var tipeValid = ["RETUR", "EA DELIV", "EA PICK UP"];
+    if (tipeValid.indexOf(obj.tipe) === -1) {
+      return makeResponse({ success: false, message: "Tipe Transaksi tidak valid." });
+    }
+
+    // ── Validasi items ──
+    if (!obj.items || !Array.isArray(obj.items) || obj.items.length === 0) {
+      return makeResponse({ success: false, message: "Minimal harus ada 1 item SKU." });
+    }
+
+    for (var i = 0; i < obj.items.length; i++) {
+      if (!/^\d{12}$/.test(String(obj.items[i].sku).trim())) {
+        return makeResponse({ success: false, message: "SKU baris ke-" + (i + 1) + " harus tepat 12 angka." });
+      }
+      var qty = parseInt(obj.items[i].qty, 10);
+      if (isNaN(qty) || qty < 1) {
+        return makeResponse({ success: false, message: "QTY baris ke-" + (i + 1) + " minimal 1." });
+      }
+    }
+
+    // ── Tulis ke sheet ──
+    var ss    = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAME);
+
+    if (!sheet) {
+      return makeResponse({ success: false, message: "Sheet '" + SHEET_NAME + "' tidak ditemukan." });
+    }
+
+    var tanggal = new Date();
+    var noSite  = String(obj.noSite).trim();
+    var alasan  = String(obj.alasan).trim();
+    var tipe    = String(obj.tipe).trim();
+
+    // Cari baris terakhir berisi di kolom A, tulis di bawahnya
+    var colA     = sheet.getRange("A1:A" + sheet.getMaxRows()).getValues();
+    var startRow = 1;
+    for (var r = colA.length - 1; r >= 0; r--) {
+      if (colA[r][0] !== "" && colA[r][0] !== null) {
+        startRow = r + 2;
+        break;
+      }
+    }
+
+    for (var j = 0; j < obj.items.length; j++) {
+      var row    = startRow + j;
+      var skuVal = String(obj.items[j].sku).trim();
+      var qtyVal = parseInt(obj.items[j].qty, 10);
+
+      sheet.getRange(row, 1).setValue(tanggal);  // Kolom A – Tanggal
+      sheet.getRange(row, 6).setValue(noSite);   // Kolom F – No Site
+      sheet.getRange(row, 10).setValue(alasan);  // Kolom J – Alasan
+      sheet.getRange(row, 11).setValue(skuVal);  // Kolom K – SKU
+      sheet.getRange(row, 12).setValue(qtyVal);  // Kolom L – QTY
+      sheet.getRange(row, 13).setValue(tipe);    // Kolom M – Tipe
+    }
+
+    sheet.getRange(startRow, 1, obj.items.length, 1)
+         .setNumberFormat("dd/MM/yyyy HH:mm:ss");
+
+    SpreadsheetApp.flush();
+
+    return makeResponse({
+      success  : true,
+      message  : "Data berhasil disimpan!",
+      rowsAdded: obj.items.length
+    });
+
+  } catch(e) {
+    Logger.log("ERROR doPost: " + e.toString());
+    return makeResponse({ success: false, message: "Terjadi kesalahan server: " + e.toString() });
+  }
+}
+
+// ── checkStatus: cari status request berdasarkan No Site + SKU ──
+// Dipanggil via google.script.run (GAS) atau doGet?action=cek (Netlify)
+function checkStatus(noSite, sku) {
+  try {
+    var ss    = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAME);
+
+    if (!sheet) return { success: false, message: "Sheet tidak ditemukan." };
+
+    if (!noSite || !sku) return { success: false, message: "No Site dan SKU wajib diisi." };
+
+    noSite = String(noSite).trim();
+    sku    = String(sku).trim();
+
+    // Ambil semua data mulai baris 10 (baris 1-9 header)
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 10) return { success: true, results: [] };
+
+    // Baca kolom yang dibutuhkan sekaligus (lebih efisien)
+    // A=1, D=4, F=6, J=10, K=11, L=12, M=13
+    var range = sheet.getRange(10, 1, lastRow - 9, 13).getValues();
+
+    var results = [];
+    for (var i = 0; i < range.length; i++) {
+      var row      = range[i];
+      var colA_val = row[0];   // Tanggal Request
+      var colD_val = row[3];   // Status
+      var colF_val = String(row[5]).trim();  // No Site
+      var colJ_val = row[9];   // Alasan Kebutuhan
+      var colK_val = String(row[10]).trim(); // SKU
+      var colL_val = row[11];  // QTY
+      var colM_val = row[12];  // Tipe Transaksi
+
+      // Skip baris kosong
+      if (!colA_val && !colF_val) continue;
+
+      // Cocokkan No Site DAN SKU
+      if (colF_val === noSite && colK_val === sku) {
+        // Format tanggal
+        var tglStr = "";
+        if (colA_val instanceof Date) {
+          var d = colA_val;
+          tglStr = ("0"+d.getDate()).slice(-2) + "/" +
+                   ("0"+(d.getMonth()+1)).slice(-2) + "/" +
+                   d.getFullYear();
+        } else {
+          tglStr = String(colA_val);
+        }
+
+        results.push({
+          tanggal: tglStr,
+          status : String(colD_val || "-").trim(),
+          noSite : colF_val,
+          alasan : String(colJ_val || "-").trim(),
+          sku    : colK_val,
+          qty    : colL_val,
+          tipe   : String(colM_val || "-").trim(),
+          rowNum : i + 10  // nomor baris aktual di sheet
+        });
+      }
+    }
+
+    return { success: true, results: results };
+
+  } catch(err) {
+    Logger.log("ERROR checkStatus: " + err.toString());
+    return { success: false, message: "Error: " + err.toString() };
+  }
+}
+
+// ── doGet: handle cek status via URL parameter (untuk Netlify) ──
+// URL: [GAS_URL]?action=cek&noSite=2327&sku=910008750007
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'cek') {
+    var result = checkStatus(e.parameter.noSite, e.parameter.sku);
+    return ContentService
+      .createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: "ok", message: "API aktif!" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
